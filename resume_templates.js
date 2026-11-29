@@ -566,58 +566,54 @@ let templateStyleEl = null;
 function makeCompactAware(cssText) {
     if (!cssText) return cssText;
 
-    // 1. 处理 font-size: Xrem → font-size: calc(Xrem * var(--compact-scale))
+    // 1. 字号跟随字号缩放，保证各模板的对应文字使用同一缩放比例
     cssText = cssText.replace(
         /font-size:\s*([\d.]+)rem/g,
-        'font-size: calc($1rem * var(--compact-scale))'
+        'font-size: calc($1rem * var(--font-scale))'
     );
-
-    // 2. 处理 font-size: Xpx → font-size: calc(Xpx * var(--compact-scale))
     cssText = cssText.replace(
         /font-size:\s*([\d.]+)px/g,
-        'font-size: calc($1px * var(--compact-scale))'
+        'font-size: calc($1px * var(--font-scale))'
     );
 
-    // 3. 处理 line-height 带单位的值（如 1.7rem, 20px）
-    // 无单位的line-height是相对倍数，font-size缩放后会自动联动，所以不需要处理
+    // 2. 行高优先跟随间距缩放，并保留可读的最小行高
+    cssText = cssText.replace(
+        /line-height:\s*([\d.]+)(\s*[;}])/g,
+        'line-height: max(1.1, calc($1 * var(--spacing-scale) + (1 - var(--spacing-scale)) * 0.3))$2'
+    );
     cssText = cssText.replace(
         /line-height:\s*([\d.]+)(rem|px)/g,
-        'line-height: calc($1$2 * var(--compact-scale) + (1 - var(--compact-scale)) * 0.6em)'
+        'line-height: max(1.15em, calc($1$2 * var(--spacing-scale) + (1 - var(--spacing-scale)) * 0.6em))'
     );
 
-    // 4. 处理 margin-bottom 带 rem/px 的值
+    // 3. 外边距跟随间距缩放
     cssText = cssText.replace(
         /margin-bottom:\s*([\d.]+)(rem|px)/g,
-        'margin-bottom: calc($1$2 * var(--compact-scale))'
+        'margin-bottom: calc($1$2 * var(--spacing-scale))'
     );
-
-    // 5. 处理 margin-top 带 rem/px 的值
     cssText = cssText.replace(
         /margin-top:\s*([\d.]+)(rem|px)/g,
-        'margin-top: calc($1$2 * var(--compact-scale))'
+        'margin-top: calc($1$2 * var(--spacing-scale))'
     );
 
-    // 6. 处理 padding 带 rem/px 的值（只处理单值和上下值的情况）
-    // 注意：padding 可能有多个值，需要谨慎处理
-    // 先处理 padding: Xrem Xrem 的情况（上下 左右）
+    // 4. 内边距跟随间距缩放（只处理单值和上下/左右两值）
     cssText = cssText.replace(
         /padding:\s*([\d.]+)(rem|px)\s+([\d.]+)(rem|px)/g,
-        'padding: calc($1$2 * var(--compact-scale)) calc($3$4 * var(--compact-scale))'
+        'padding: calc($1$2 * var(--spacing-scale)) calc($3$4 * var(--spacing-scale))'
     );
-    // 再处理单值 padding: Xrem
     cssText = cssText.replace(
         /padding:\s*([\d.]+)(rem|px)([;\s}])/g,
-        'padding: calc($1$2 * var(--compact-scale))$3'
+        'padding: calc($1$2 * var(--spacing-scale))$3'
     );
 
-    // 7. 处理 gap 带 rem/px 的值
+    // 5. 网格间距跟随间距缩放
     cssText = cssText.replace(
         /gap:\s*([\d.]+)(rem|px)\s+([\d.]+)(rem|px)/g,
-        'gap: calc($1$2 * var(--compact-scale)) calc($3$4 * var(--compact-scale))'
+        'gap: calc($1$2 * var(--spacing-scale)) calc($3$4 * var(--spacing-scale))'
     );
     cssText = cssText.replace(
         /gap:\s*([\d.]+)(rem|px)([;\s}])/g,
-        'gap: calc($1$2 * var(--compact-scale))$3'
+        'gap: calc($1$2 * var(--spacing-scale))$3'
     );
 
     return cssText;

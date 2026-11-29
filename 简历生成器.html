@@ -5,8 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>简历生成器</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js" defer></script>
     <script src="job_language_lib.js" onerror="window.__jobLibFailed=true"></script>
     <script src="resume_templates.js"></script>
+    <script src="word_export.js"></script>
     <script type="importmap">
     {
         "imports": {
@@ -943,6 +945,26 @@
             box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1), 0 0 25px rgba(255,255,255,0.18);
         }
 
+        .navbar .export-btn {
+            padding-left: 1.15rem;
+            padding-right: 1.15rem;
+        }
+
+        .navbar .export-btn:disabled {
+            opacity: 0.6;
+            cursor: wait;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .export-btn.is-loading svg {
+            animation: exportLoadingPulse 1s ease-in-out infinite;
+        }
+
+        @keyframes exportLoadingPulse {
+            50% { opacity: 0.35; }
+        }
+
         .export-btn svg {
             width: 18px; height: 18px;
         }
@@ -1845,36 +1867,38 @@
             position: relative;
             overflow: hidden;
             font-family: 'Noto Sans SC', "Microsoft YaHei", sans-serif;
-            /* 紧凑度变量 - 1 为正常，越小越紧凑 */
+            /* 紧凑度变量 - 手动滑块同时控制字号和间距，自动压缩可分阶段处理 */
             --compact-scale: 1;
-            --content-padding-y: calc(18mm * var(--compact-scale));
-            --content-padding-x: calc(16mm * var(--compact-scale));
-            --title-font-size: calc(1.7rem * var(--compact-scale));
-            --title-margin-bottom: calc(1.2rem * var(--compact-scale));
-            --basic-info-margin-bottom: calc(1.2rem * var(--compact-scale));
-            --basic-info-font-size: calc(0.85rem * var(--compact-scale));
-            --basic-info-gap-y: calc(0.35rem * var(--compact-scale));
-            --basic-info-gap-x: calc(1.5rem * var(--compact-scale));
-            --section-margin-bottom: calc(0.9rem * var(--compact-scale));
-            --section-header-font-size: calc(0.88rem * var(--compact-scale));
-            --section-header-padding-y: calc(0.3rem * var(--compact-scale));
-            --section-header-padding-x: calc(0.8rem * var(--compact-scale));
-            --section-header-margin-bottom: calc(0.55rem * var(--compact-scale));
-            --section-header-bar-height: calc(0.95rem * var(--compact-scale));
-            --section-body-font-size: calc(0.82rem * var(--compact-scale));
-            --section-body-line-height: calc(1.65 * var(--compact-scale) + (1 - var(--compact-scale)) * 0.3);
-            --exp-item-margin-bottom: calc(0.55rem * var(--compact-scale));
-            --exp-title-font-size: calc(0.84rem * var(--compact-scale));
-            --exp-time-font-size: calc(0.78rem * var(--compact-scale));
-            --bullet-li-margin-bottom: calc(0.12rem * var(--compact-scale));
-            --bullet-li-line-height: calc(1.6 * var(--compact-scale) + (1 - var(--compact-scale)) * 0.3);
-            --bullet-li-padding-left: calc(0.9rem * var(--compact-scale));
-            --skill-li-margin-bottom: calc(0.15rem * var(--compact-scale));
-            --skill-li-line-height: calc(1.6 * var(--compact-scale) + (1 - var(--compact-scale)) * 0.3);
-            --skill-li-font-size: calc(0.82rem * var(--compact-scale));
-            --inline-list-font-size: calc(0.82rem * var(--compact-scale));
-            --cert-item-margin-bottom: calc(0.2rem * var(--compact-scale));
-            --edu-font-size: calc(0.84rem * var(--compact-scale));
+            --font-scale: var(--compact-scale);
+            --spacing-scale: var(--compact-scale);
+            --content-padding-y: calc(18mm * var(--spacing-scale));
+            --content-padding-x: calc(16mm * var(--spacing-scale));
+            --title-font-size: calc(1.7rem * var(--font-scale));
+            --title-margin-bottom: calc(1.2rem * var(--spacing-scale));
+            --basic-info-margin-bottom: calc(1.2rem * var(--spacing-scale));
+            --basic-info-font-size: calc(0.85rem * var(--font-scale));
+            --basic-info-gap-y: calc(0.35rem * var(--spacing-scale));
+            --basic-info-gap-x: calc(1.5rem * var(--spacing-scale));
+            --section-margin-bottom: calc(0.9rem * var(--spacing-scale));
+            --section-header-font-size: calc(0.88rem * var(--font-scale));
+            --section-header-padding-y: calc(0.3rem * var(--spacing-scale));
+            --section-header-padding-x: calc(0.8rem * var(--spacing-scale));
+            --section-header-margin-bottom: calc(0.55rem * var(--spacing-scale));
+            --section-header-bar-height: calc(0.95rem * var(--spacing-scale));
+            --section-body-font-size: calc(0.82rem * var(--font-scale));
+            --section-body-line-height: max(1.1, calc(1.65 * var(--spacing-scale) + (1 - var(--spacing-scale)) * 0.3));
+            --exp-item-margin-bottom: calc(0.55rem * var(--spacing-scale));
+            --exp-title-font-size: calc(0.84rem * var(--font-scale));
+            --exp-time-font-size: calc(0.78rem * var(--font-scale));
+            --bullet-li-margin-bottom: calc(0.12rem * var(--spacing-scale));
+            --bullet-li-line-height: max(1.1, calc(1.6 * var(--spacing-scale) + (1 - var(--spacing-scale)) * 0.3));
+            --bullet-li-padding-left: calc(0.9rem * var(--spacing-scale));
+            --skill-li-margin-bottom: calc(0.15rem * var(--spacing-scale));
+            --skill-li-line-height: max(1.1, calc(1.6 * var(--spacing-scale) + (1 - var(--spacing-scale)) * 0.3));
+            --skill-li-font-size: calc(0.82rem * var(--font-scale));
+            --inline-list-font-size: calc(0.82rem * var(--font-scale));
+            --cert-item-margin-bottom: calc(0.2rem * var(--spacing-scale));
+            --edu-font-size: calc(0.84rem * var(--font-scale));
         }
 
         .resume-content {
@@ -4626,7 +4650,7 @@
             <div class="home-card" onclick="switchPage('resume')">
                 <div class="home-card-icon">📄</div>
                 <div class="home-card-title">简历生成器</div>
-                <div class="home-card-desc">填写个人信息、教育经历、实习经历等，实时预览并导出 PDF。完成后可进入「成长的痕迹」3D 交互宇宙，探索每段经历对应的行星星系</div>
+                <div class="home-card-desc">填写个人信息、教育经历、实习经历等，实时预览并导出 PDF 或 Word。完成后可进入「成长的痕迹」3D 交互宇宙，探索每段经历对应的行星星系</div>
                 <div class="home-card-arrow">开始填写 →</div>
             </div>
         </div>
@@ -4668,7 +4692,7 @@
 
     <nav class="navbar">
         <div class="logo">简历<span>生成器</span></div>
-        <div style="display:flex;gap:0.75rem;align-items:center">
+        <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;justify-content:flex-end">
             <button class="back-home-btn" onclick="switchPage('home')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/>
@@ -4792,14 +4816,25 @@
                     </div>
                 </div>
             </div>
-            <button class="export-btn" onclick="exportPDF()">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
-                <polyline points="7 10 12 15 17 10"/>
-                <line x1="12" y1="15" x2="12" y2="3"/>
-            </svg>
-            导出 PDF
-        </button>
+            <div style="display:flex;gap:0.5rem;align-items:center">
+                <button class="export-btn" onclick="exportPDF()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                    导出 PDF
+                </button>
+                <button class="export-btn" id="export-word-btn" type="button" onclick="exportWord()" title="导出可编辑的 Word 简历">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <line x1="8" y1="13" x2="16" y2="13"/>
+                        <line x1="8" y1="17" x2="14" y2="17"/>
+                    </svg>
+                    <span id="export-word-btn-text">导出 Word</span>
+                </button>
+            </div>
         </div>
     </nav>
 
@@ -7732,7 +7767,12 @@ ${companyContext}
         const COMPACTNESS_KEY = 'resume_compactness';
         const DEFAULT_COMPACTNESS = 100;
         const MIN_COMPACTNESS = 60;
+        const A4_HEIGHT_PX = 297 / 25.4 * 96;
+        const FIT_TARGET_RATIO = 0.85;
+        const MIN_FIT_SPACING = 0.45;
+        const MIN_FIT_FONT = 0.82;
         let currentCompactness = DEFAULT_COMPACTNESS;
+        let layoutExportQueue = Promise.resolve();
 
         function getSavedCompactness() {
             try {
@@ -7749,21 +7789,48 @@ ${companyContext}
             } catch(e) {}
         }
 
+        function getCurrentLayoutScales() {
+            const resumePage = document.getElementById('resume-preview');
+            const fallback = currentCompactness / 100;
+            if (!resumePage) return { font: fallback, spacing: fallback };
+
+            const fontScale = parseFloat(resumePage.style.getPropertyValue('--font-scale'));
+            const spacingScale = parseFloat(resumePage.style.getPropertyValue('--spacing-scale'));
+            return {
+                font: Number.isFinite(fontScale) ? fontScale : fallback,
+                spacing: Number.isFinite(spacingScale) ? spacingScale : fallback
+            };
+        }
+
+        function applyLayoutScales(fontScale, spacingScale) {
+            const resumePage = document.getElementById('resume-preview');
+            if (!resumePage) return;
+            resumePage.style.setProperty('--font-scale', fontScale);
+            resumePage.style.setProperty('--spacing-scale', spacingScale);
+        }
+
+        function waitForLayout() {
+            return new Promise(function (resolve) {
+                requestAnimationFrame(function () {
+                    requestAnimationFrame(resolve);
+                });
+            });
+        }
+
         function updateCompactness(percent) {
-            currentCompactness = parseInt(percent, 10);
+            currentCompactness = Math.max(MIN_COMPACTNESS, Math.min(100, parseInt(percent, 10) || DEFAULT_COMPACTNESS));
             const scale = currentCompactness / 100;
             const resumePage = document.getElementById('resume-preview');
             if (resumePage) {
                 resumePage.style.setProperty('--compact-scale', scale);
+                resumePage.style.removeProperty('--font-scale');
+                resumePage.style.removeProperty('--spacing-scale');
             }
-            // 更新显示
             const valueEl = document.getElementById('compactness-value');
             if (valueEl) valueEl.textContent = currentCompactness + '%';
             const slider = document.getElementById('compactness-slider');
             if (slider && slider.value != percent) slider.value = percent;
-            // 保存设置
             saveCompactness(currentCompactness);
-            // 更新页面状态
             setTimeout(updatePageStatus, 50);
         }
 
@@ -7772,32 +7839,17 @@ ${companyContext}
             showToast('已恢复默认紧凑度');
         }
 
-        // 检测内容是否溢出一页
+        // 固定按 A4 高度判断，避免内容增多时预览容器自身变高导致误判
         function checkPageOverflow() {
             const resumePage = document.getElementById('resume-preview');
-            const resumeContent = document.querySelector('.resume-content');
+            const resumeContent = document.querySelector('#resume-preview .resume-content');
             if (!resumePage || !resumeContent) return { overflow: false, ratio: 1 };
 
-            // 获取A4页面的可用高度（像素）
-            // resume-page 的 min-height 是 297mm，转换为像素
-            const pageStyle = getComputedStyle(resumePage);
-            const pageHeight = resumePage.clientHeight;
-
-            // 获取内容的实际高度
-            const contentHeight = resumeContent.scrollHeight;
-            const contentTop = resumeContent.offsetTop;
-            const paddingBottom = parseFloat(pageStyle.paddingBottom) || 0;
-
-            // 内容底部的位置
-            const contentBottom = contentTop + contentHeight;
-            const availableHeight = pageHeight - (parseFloat(pageStyle.paddingBottom) || 0);
-
-            // 溢出比例
-            const ratio = contentBottom / availableHeight;
-
+            const contentBottom = resumeContent.offsetTop + resumeContent.scrollHeight;
+            const availableHeight = A4_HEIGHT_PX * FIT_TARGET_RATIO;
             return {
-                overflow: contentBottom > availableHeight + 5, // 5px 容差
-                ratio: ratio,
+                overflow: contentBottom > availableHeight + 1,
+                ratio: contentBottom / availableHeight,
                 contentBottom: contentBottom,
                 availableHeight: availableHeight
             };
@@ -7825,68 +7877,127 @@ ${companyContext}
             }
         }
 
+        async function findLargestFittingScale(low, high, applyScale) {
+            let bestFit = low;
+            let lower = low;
+            let upper = Math.max(low, high);
+
+            for (let iteration = 0; iteration < 12 && upper - lower > 0.008; iteration++) {
+                const middle = (lower + upper) / 2;
+                applyScale(middle);
+                await waitForLayout();
+                if (!checkPageOverflow().overflow) {
+                    bestFit = middle;
+                    lower = middle + 0.004;
+                } else {
+                    upper = middle - 0.004;
+                }
+            }
+
+            applyScale(bestFit);
+            await waitForLayout();
+            return bestFit;
+        }
+
+        // 先压缩间距，再统一压缩字号；导出时可临时应用并随时恢复
+        async function fitResumeLayout(options) {
+            const resumePage = document.getElementById('resume-preview');
+            if (!resumePage) throw new Error('未找到简历预览内容');
+
+            const originalFont = resumePage.style.getPropertyValue('--font-scale');
+            const originalSpacing = resumePage.style.getPropertyValue('--spacing-scale');
+            const restore = function () {
+                if (originalFont) {
+                    resumePage.style.setProperty('--font-scale', originalFont);
+                } else {
+                    resumePage.style.removeProperty('--font-scale');
+                }
+                if (originalSpacing) {
+                    resumePage.style.setProperty('--spacing-scale', originalSpacing);
+                } else {
+                    resumePage.style.removeProperty('--spacing-scale');
+                }
+                updatePageStatus();
+            };
+
+            const scales = getCurrentLayoutScales();
+            const initialStatus = checkPageOverflow();
+            if (!initialStatus.overflow) {
+                return {
+                    compressed: false,
+                    fitted: true,
+                    fontScale: scales.font,
+                    spacingScale: scales.spacing,
+                    overflowRatio: initialStatus.ratio,
+                    restore: restore
+                };
+            }
+
+            let fontScale = scales.font;
+            let spacingScale = scales.spacing;
+            spacingScale = await findLargestFittingScale(
+                Math.min(MIN_FIT_SPACING, scales.spacing),
+                scales.spacing,
+                function (value) { applyLayoutScales(fontScale, value); }
+            );
+
+            let status = checkPageOverflow();
+            if (status.overflow) {
+                fontScale = await findLargestFittingScale(
+                    Math.min(MIN_FIT_FONT, scales.font),
+                    scales.font,
+                    function (value) { applyLayoutScales(value, spacingScale); }
+                );
+                status = checkPageOverflow();
+            }
+
+            return {
+                compressed: true,
+                fitted: !status.overflow,
+                fontScale: fontScale,
+                spacingScale: spacingScale,
+                overflowRatio: status.ratio,
+                restore: restore
+            };
+        }
+
+        // PDF 和 Word 串行使用临时压缩结果，避免同时修改预览样式
+        function withFittedLayout(task) {
+            const run = layoutExportQueue.then(async function () {
+                const fit = await fitResumeLayout({ persist: false });
+                try {
+                    return { value: await task(fit), fit: fit };
+                } finally {
+                    fit.restore();
+                }
+            });
+            layoutExportQueue = run.then(function () {}, function () {});
+            return run;
+        }
+
         // 自动压缩到一页
-        function autoFitToOnePage() {
+        async function autoFitToOnePage() {
             const resumePage = document.getElementById('resume-preview');
             if (!resumePage) return;
 
-            // 先检查是否已经在一页内
-            let status = checkPageOverflow();
-            if (!status.overflow) {
+            const initialStatus = checkPageOverflow();
+            if (!initialStatus.overflow) {
                 showToast('内容已在一页内，无需压缩');
                 return;
             }
 
-            // 二分查找最合适的紧凑度
-            let low = MIN_COMPACTNESS;
-            let high = currentCompactness;
-            let bestFit = MIN_COMPACTNESS;
-            const maxIterations = 15;
-            let iteration = 0;
-
-            function tryCompactness(value, callback) {
-                updateCompactness(value);
-                // 等待一帧让DOM更新
-                requestAnimationFrame(() => {
-                    requestAnimationFrame(() => {
-                        const s = checkPageOverflow();
-                        callback(s);
-                    });
-                });
-            }
-
-            function binarySearch() {
-                if (iteration >= maxIterations || high - low <= 2) {
-                    // 找到最佳值
-                    tryCompactness(bestFit, () => {
-                        const finalStatus = checkPageOverflow();
-                        if (!finalStatus.overflow) {
-                            showToast(`已自动压缩到 ${bestFit}%，内容适配一页`);
-                        } else {
-                            showToast('已压缩到最小，内容仍超出一页，请精简内容');
-                        }
-                    });
-                    return;
-                }
-
-                iteration++;
-                const mid = Math.round((low + high) / 2);
-
-                tryCompactness(mid, (s) => {
-                    if (!s.overflow) {
-                        // 合适，尝试更大的值（更不紧凑）
-                        bestFit = mid;
-                        low = mid + 1;
-                    } else {
-                        // 溢出，需要更紧凑
-                        high = mid - 1;
-                    }
-                    binarySearch();
-                });
-            }
-
             showToast('正在自动调整紧凑度...');
-            binarySearch();
+            try {
+                const fit = await fitResumeLayout({ persist: true });
+                if (fit.fitted) {
+                    showToast(`已自动压缩到一页（字号 ${Math.round(fit.fontScale * 100)}%，间距 ${Math.round(fit.spacingScale * 100)}%）`);
+                } else {
+                    showToast('已压缩到可读下限，内容仍超出一页，请精简内容');
+                }
+            } catch (error) {
+                console.error('[自动压缩失败]', error);
+                showToast('自动压缩失败，请重试');
+            }
         }
 
         // 初始化紧凑度
@@ -8293,7 +8404,7 @@ ${companyContext}
         }
 
         // ============ 导出PDF ============
-        function exportPDF() {
+        async function exportPDF() {
             const element = document.getElementById('resume-preview');
             const name = val('name') || '简历';
             // 获取当前主题下简历预览的背景色
@@ -8305,12 +8416,36 @@ ${companyContext}
                 html2canvas: { scale: 2, useCORS: true, logging: false, backgroundColor: resumeBg },
                 jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
             };
-            html2pdf().set(opt).from(element).save().then(() => {
-                showToast('PDF 导出成功！');
-            }).catch(err => {
+
+            try {
+                const result = await withFittedLayout(async function (fit) {
+                    const originalHeight = element.style.height;
+                    const originalMinHeight = element.style.minHeight;
+                    const originalOverflow = element.style.overflow;
+                    if (fit.fitted) {
+                        element.style.height = '296mm';
+                        element.style.minHeight = '296mm';
+                        element.style.overflow = 'hidden';
+                    }
+                    try {
+                        await html2pdf().set(opt).from(element).save();
+                    } finally {
+                        element.style.height = originalHeight;
+                        element.style.minHeight = originalMinHeight;
+                        element.style.overflow = originalOverflow;
+                    }
+                });
+                if (!result.fit.fitted) {
+                    showToast('PDF 已导出，但内容过多仍可能超出一页');
+                } else if (result.fit.compressed) {
+                    showToast('PDF 导出成功，已自动压缩到一页！');
+                } else {
+                    showToast('PDF 导出成功！');
+                }
+            } catch (err) {
                 showToast('导出失败，请重试');
                 console.error(err);
-            });
+            }
         }
 
         function showToast(msg) {

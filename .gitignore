@@ -17,7 +17,10 @@ desktop.ini
 # 激活码生成器（不公开）
 激活码生成器.html
 
-# 调试文件
-debug_*.py
-check_*.py
-verify_*.py
+# 调试文件（仅忽略根目录临时脚本）
+/debug_*.py
+/check_*.py
+/verify_*.py
+
+# 本地部署运维脚本（可能包含敏感令牌，不公开）
+/部署运维/

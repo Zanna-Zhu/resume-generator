@@ -4,7 +4,7 @@
 
 ### 让你的简历脱颖而出
 
-一款功能丰富的在线简历生成工具 · 实时预览 · 多主题切换 · PDF导出 · 3D宇宙版"成长的痕迹"
+一款功能丰富的在线简历生成工具 · 实时预览 · 多主题切换 · PDF / Word 导出 · 3D宇宙版"成长的痕迹"
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/Zanna-Zhu/resume-generator/pulls)
@@ -29,8 +29,8 @@
 - **羊皮纸** — 复古文艺，适合人文方向
 - **黑白画廊** — 极简专业，适合金融咨询
 
-### 📄 PDF 一键导出
-A4 标准尺寸，一键导出高质量 PDF 简历。排版精准，打印即用，告别 Word 排版噩梦。
+### 📄 PDF / Word 一键导出
+A4 标准尺寸，支持高质量 PDF 和可编辑 Word（.docx）简历。Word 导出保留当前可见内容、板块顺序、主题色、字体、证件照和局部加粗，适合投递后继续修改。
 
 ### 🔄 板块排序
 教育、实习、实践、校园……自由调整各板块的前后顺序，突出你的核心优势。
@@ -72,13 +72,42 @@ A4 标准尺寸，一键导出高质量 PDF 简历。排版精准，打印即用
 
 ## 📁 文件结构
 
-| 文件 | 说明 |
+```
+简历生成器/
+├── index.html                  # 营销落地页（站点入口）
+├── 简历生成器.html              # 主应用（核心功能）
+├── job_language_lib.js         # 求职语言库数据（主应用依赖）
+├── resume_templates.js         # 简历主题模板（主应用依赖）
+├── word_export.js              # Word (.docx) 导出模块
+├── README.md
+├── LICENSE
+├── wrangler.toml               # Cloudflare Pages 部署配置
+├── .github/workflows/
+│   └── deploy.yml              # GitHub Actions 自动部署
+├── 3D宇宙场景/
+│   ├── 成长的痕迹_3D宇宙版.html   # 3D 宇宙场景导出模板
+│   └── 宇宙场景模块_v3.js        # Three.js 场景模块源码
+└── 部署运维/
+    ├── 01-发布部署/              # 部署、同步、等待发布完成
+    ├── 02-配置初始化/            # 仓库/工作流/域名初始化配置
+    ├── 03-检查验证/              # 令牌、工作流、线上内容校验
+    └── 04-测试调试/              # Cloudflare API 测试与问题排查
+```
+
+> 站点文件必须保留在根目录：`wrangler pages deploy .` 部署的是仓库根目录，且页面之间使用相对路径引用。
+
+### 部署运维脚本
+
+脚本已按用途归类，统一使用 `ROOT_DIR`（脚本往上三级）定位项目根目录，移动目录后无需改路径：
+
+| 目录 | 说明 |
 |------|------|
-| `index.html` | 营销落地页（GitHub Pages 入口） |
-| `简历生成器.html` | 主应用（核心功能） |
-| `job_language_lib.js` | 求职语言库数据 |
-| `宇宙场景模块_v3.js` | 3D 宇宙场景 Three.js 模块 |
-| `成长的痕迹_3D宇宙版.html` | 3D 宇宙场景导出模板 |
+| `01-发布部署/` | `deploy_*.py` 部署发布、`sync_github_*.py` 同步源码到仓库、`wait_*.py` 等待发布完成、`get_deploy_url.py` 获取访问地址 |
+| `02-配置初始化/` | `setup_*.py` 仓库与工作流初始化、`enable_github_pages.py` 开启 Pages、`fix_workflow.py` 修复工作流 |
+| `03-检查验证/` | `check_*.py` 检查令牌/部署/工作流状态、`verify_*.py` 校验线上内容 |
+| `04-测试调试/` | `test_cf_*.py` Cloudflare API 连通性与上传测试、`debug_*.py` 问题排查 |
+
+> ⚠️ 部分脚本内含明文 GitHub Token，仅限本地使用，切勿公开上传或分享。
 
 ---
 
@@ -87,6 +116,7 @@ A4 标准尺寸，一键导出高质量 PDF 简历。排版精准，打印即用
 - **HTML / CSS / JavaScript** — 原生三件套，零依赖
 - **Three.js** — 3D 宇宙场景渲染
 - **html2pdf.js** — PDF 导出
+- **docx** — 可编辑 Word（.docx）导出
 - **localStorage** — 数据本地持久化
 - **GitHub Pages** — 在线部署
 
