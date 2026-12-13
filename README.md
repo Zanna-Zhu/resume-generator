@@ -78,6 +78,7 @@ A4 标准尺寸，支持高质量 PDF 和可编辑 Word（.docx）简历。Word 
 ├── 简历生成器.html              # 主应用（核心功能）
 ├── job_language_lib.js         # 求职语言库数据（主应用依赖）
 ├── resume_templates.js         # 简历主题模板（主应用依赖）
+├── word_export.js              # 导出 Word 简历模块（主应用依赖）
 ├── word_export.js              # Word (.docx) 导出模块
 ├── README.md
 ├── LICENSE

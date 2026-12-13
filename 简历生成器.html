@@ -938,6 +938,36 @@
             backdrop-filter: blur(10px);
         }
 
+        .fit-toggle {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            margin-top: 0.55rem;
+            padding: 0.45rem 0.7rem;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--btn-border);
+            color: var(--text-muted);
+            font-size: 0.74rem;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.3s ease;
+        }
+
+        .fit-toggle:hover {
+            color: var(--text-main);
+            border-color: var(--btn-hover-border);
+        }
+
+        .fit-toggle input[type="checkbox"] {
+            width: 13px;
+            height: 13px;
+            margin: 0;
+            accent-color: var(--accent);
+            cursor: pointer;
+            flex: none;
+        }
+
         .export-btn:hover {
             background: var(--btn-hover-bg);
             border-color: var(--btn-hover-border);
@@ -5037,6 +5067,10 @@
                         重置
                     </button>
                 </div>
+                <label class="fit-toggle" title="勾选后导出 PDF 时，若内容超出一页会自动缩小字号与间距排成一页；不勾选则保持当前排版原样导出，超出部分自动分页">
+                    <input type="checkbox" id="auto-fit-toggle">
+                    <span>导出 PDF 时自动压成一页</span>
+                </label>
                 <div class="page-status" id="page-status">
                     <span class="page-status-dot"></span>
                     <span class="page-status-text">内容适配 1 页</span>
@@ -8409,6 +8443,8 @@ ${companyContext}
             const name = val('name') || '简历';
             // 获取当前主题下简历预览的背景色
             const resumeBg = getComputedStyle(element).getPropertyValue('--resume-bg').trim() || '#ffffff';
+            const autoFitEl = document.getElementById('auto-fit-toggle');
+            const autoFit = !!(autoFitEl && autoFitEl.checked);
             const opt = {
                 margin: 0,
                 filename: `${name}_个人求职简历.pdf`,
@@ -8418,6 +8454,18 @@ ${companyContext}
             };
 
             try {
+                // 未勾选「自动压缩到一页」：保持当前字号与间距原样导出，超出部分自动分页
+                if (!autoFit) {
+                    await html2pdf().set(opt).from(element).save();
+                    const status = checkPageOverflow();
+                    if (status.overflow) {
+                        showToast(`PDF 已导出，内容超出一页约 ${Math.round((status.ratio - 1) * 100)}%，已自动分页`);
+                    } else {
+                        showToast('PDF 导出成功！');
+                    }
+                    return;
+                }
+
                 const result = await withFittedLayout(async function (fit) {
                     const originalHeight = element.style.height;
                     const originalMinHeight = element.style.minHeight;
